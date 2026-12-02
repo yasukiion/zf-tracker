@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{{ site.app_name }} — {{ page_title }}</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+
+<body>
+  <form id="analysis-form" method="post" action="/analyze" enctype="multipart/form-data">
+    <input type="hidden" name="preset" id="preset-field" value="{{ active_preset }}" />
+    <input type="hidden" name="tank_shape" id="tank-shape" value="{{ form_values.tank_shape }}" />
+    <input type="hidden" name="client_timezone" id="client-timezone" value="{{ form_values.client_timezone }}" />
+
+    <div class="dashboard-header">
+      <h1 id="page-title">{{ page_title }}</h1>
+      <p class="app-brand">{{ site.app_name }}</p>
+      <div class="header-controls">
+        <div class="test-selector">
+          <span class="label">Experiment Type</span>
+          <button type="button" class="preset-button {% if active_preset=='NNT' %}active{% endif %}" data-preset="NNT">Square NTT</button>
+          <button type="button" class="preset-button {% if active_preset=='OFT_RECT' %}active{% endif %}" data-preset="OFT_RECT">Square OFT</button>
+          <button type="button" class="preset-button {% if active_preset=='OFT' %}active{% endif %}" data-preset="OFT">Circular OFT</button>
+          <select name="test_type" id="test-type" style="display:none;">
+            <option value="NNT" {% if form_values.test_type=='NNT' %}selected{% endif %}>NNT</option>
+            <option value="OFT" {% if form_values.test_type=='OFT' %}selected{% endif %}>OFT</option>
+          </select>
+        </div>
+        <div class="manual-links">
+          <span class="label">User Manual v{{ site.manual_version }}</span>
+          <a href="{{ site.manual_ja_url }}" target="_blank" rel="noopener">日本語 (PDF)</a>
+          <a href="{{ site.manual_en_url }}" target="_blank" rel="noopener">English (PDF)</a>
+        </div>
+      </div>
+      {% if errors %}
+      <div class="alert-banner" id="analysis-errors">
+        <ul>
+          {% for error in errors %}
+          <li>{{ error }}</li>
+          {% endfor %}
+        </ul>
+        <div class="alert-actions">
+          <a href="/" class="button-primary">Back to Test Page</a>
+        </div>
+      </div>
+      {% endif %}
+    </div>
+
+    <div class="dashboard-container">
+      <!-- LEFT COLUMN: Basic Settings -->
+      <div class="dashboard-column left">
+        <section class="panel">
+          <h3>Select File / Upload</h3>
+          <div class="form-group">
+            <label for="data_file" class="custom-file-upload">
+              Upload
+            </label>
+            <input type="file" id="data_file" name="data_file" accept=".txt,.csv,text/plain,text/csv" {% if result
+              %}disabled{% endif %} required />
+            <span class="file-name-display"></span>
+          </div>
+          <div class="form-group">
+            <label>File Name</label>
+            <input type="text" name="output_file_name" placeholder="Enter File Name"
+              value="{{ form_values.output_file_name }}" required />
+          </div>
+          <div class="demo-data-row">
+            <a id="demo-data-link" class="download-link" href="/static/demo/NTT_Demo_vol.2.csv" download="NTT_Demo_vol.2.csv">Download demo CSV</a>
+            <span id="demo-data-missing" class="panel-note hidden">Demo CSV has not been received for this experiment type.</span>
+            <button type="button" class="secondary-button" id="apply-demo-tank">Use demo tank size</button>
+          </div>
+        </section>
+
+        <section class="panel">
+          <h3>Basic Settings</h3>
+          <div class="param-row blue-theme">
+            <label>Frame Rate</label>
+            <div class="input-wrapper">
+              <input type="number" name="frame_rate" min="1" value="{{ form_values.frame_rate }}" required />
+              <span class="unit">fps</span>
+            </div>
+          </div>
+          <div class="param-row blue-theme">
+            <label>Outlier Threshold</label>
+            <div class="input-wrapper">
+              <input type="number" step="any" name="outlier_threshold_mm" value="{{ form_values.outlier_threshold_mm }}"
+                required />
+              <span class="unit">mm</span>
+            </div>
+          </div>
+          <div class="param-row blue-theme">
+            <label>Long-term Missing Data Threshold</label>
+            <div class="input-wrapper">
+              <input type="number" min="0" name="long_gap_threshold_frames"
+                value="{{ form_values.long_gap_threshold_frames }}" />
+              <span class="unit">frame</span>
+            </div>
+          </div>
+          <div class="param-row blue-theme">
+            <label>Zone Duration Threshold</label>
+            <div class="input-wrapper">
+              <input type="number" min="0" step="any" name="event_judge_value" value="{{ form_values.event_judge_value }}"
+                required />
+              <input type="hidden" name="event_judge_unit" id="event-judge-unit" value="{{ form_values.event_judge_unit }}" />
+              <div class="unit-toggle" role="group" aria-label="Zone duration unit">
+                <button type="button" class="unit-toggle-button {% if form_values.event_judge_unit!='sec' %}active{% endif %}" data-unit="frame">frame</button>
+                <button type="button" class="unit-toggle-button {% if form_values.event_judge_unit=='sec' %}active{% endif %}" data-unit="sec">sec</button>
+              </div>
+            </div>
+          </div>
+          <div class="param-row blue-theme">
+            <label>Zone Definition</label>
+            <div class="input-wrapper zone-definition-inputs">
+              <input type="number" min="1" name="event_area_b" value="{{ form_values.event_area_b }}" required
+                class="short-input" />
+              <span>/</span>
+              <input type="number" min="1" name="event_area_a" value="{{ form_values.event_area_a }}" required
+                class="short-input" />
+            </div>
+          </div>
+
+          <div class="param-row orange-theme">
+            <label>Scaling Factor</label>
+            <div class="input-wrapper">
+              <input type="number" step="any" name="pixel_per_mm" value="{{ form_values.pixel_per_mm }}" />
+              <span class="unit">mm/pix</span>
+            </div>
+          </div>
+
+          <div class="scale-cal-area">
+            <div class="scale-triangle"></div>
+            <div class="scale-box">
+              <span>Scale<br>(e.g. Tank Diameter)</span>
+            </div>
+            <div class="scale-inputs">
+              <div class="scale-row">
+                <input type="number" step="any" name="scale_mm_1" value="{{ form_values.scale_mm_1 }}"
+                  placeholder="mm" />
+                <span class="connector">=</span>
+                <input type="number" step="any" name="scale_px_1" value="{{ form_values.scale_px_1 }}"
+                  placeholder="pix" />
+              </div>
+              <div class="scale-row">
+                <input type="number" step="any" name="scale_mm_2" value="{{ form_values.scale_mm_2 }}"
+                  placeholder="mm" />
+                <span class="connector">=</span>
+                <input type="number" step="any" name="scale_px_2" value="{{ form_values.scale_px_2 }}"
+                  placeholder="pix" />
+              </div>
+              <div class="scale-labels">
+                <span>Actual Length</span>
+                <span>Length in Pixels</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel" id="smoothing-panel">
+          <h3>Smoothing / Freezing</h3>
+          <p class="panel-note">Smoothing default is OFF. Freezing is calculated only when smoothing is ON. Active Phase Velocity excludes those freezing bouts only in that case.</p>
+          <div class="param-row blue-theme">
+            <label>Smoothing</label>
+            <div class="input-wrapper">
+              <input type="hidden" name="smoothing_enabled" id="smoothing-enabled" value="{{ form_values.smoothing_enabled }}" />
+              <div class="unit-toggle" role="group" aria-label="Smoothing">
+                <button type="button" class="unit-toggle-button {% if form_values.smoothing_enabled!='1' %}active{% endif %}" data-smoothing="0">OFF</button>
+                <button type="button" class="unit-toggle-button {% if form_values.smoothing_enabled=='1' %}active{% endif %}" data-smoothing="1">ON</button>
+              </div>
+            </div>
+          </div>
+          <div class="param-row blue-theme" data-smoothing-fields>
+            <label>Smoothing Window</label>
+            <div class="input-wrapper">
+              <input type="number" min="0.0001" step="any" name="smoothing_window" value="{{ form_values.smoothing_window }}" />
+              <input type="hidden" name="smoothing_window_unit" id="smoothing-window-unit" value="{{ form_values.smoothing_window_unit }}" />
+              <div class="unit-toggle" role="group" aria-label="Smoothing Window unit">
+                <button type="button" class="unit-toggle-button {% if form_values.smoothing_window_unit!='sec' %}active{% endif %}" data-window-unit="frame">frame</button>
+                <button type="button" class="unit-toggle-button {% if form_values.smoothing_window_unit=='sec' %}active{% endif %}" data-window-unit="sec">sec</button>
+              </div>
+            </div>
+          </div>
+          <div class="param-row blue-theme" data-smoothing-fields>
+            <label>Sigma</label>
+            <div class="input-wrapper">
+              <input type="number" min="0.01" max="30" step="any" name="smoothing_sigma" data-sigma-step value="{{ form_values.smoothing_sigma }}" />
+              <span class="unit">—</span>
+            </div>
+          </div>
+          <div class="param-row blue-theme" data-smoothing-fields data-freeze-exclusion-fields>
+            <label>Instantaneous Rate of Freezing Exclusion</label>
+            <div class="input-wrapper">
+              <input type="number" min="0.0001" step="any" name="freezing_distance_mm" value="{{ form_values.freezing_distance_mm }}" />
+              <span class="unit">mm/s</span>
+            </div>
+          </div>
+          <div class="param-row blue-theme" data-smoothing-fields data-freeze-exclusion-fields>
+            <label>Freeze Exclusion Duration</label>
+            <div class="input-wrapper">
+              <input type="number" min="0.0001" step="any" name="freezing_duration_sec" value="{{ form_values.freezing_duration_sec }}" />
+              <span class="unit">s</span>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- CENTER COLUMN REMOVED -->
+      <!-- RIGHT COLUMN: Tank & Grid & Time -->
+      <div class="dashboard-column right">
+
+        <section class="panel">
+          <h3>Tank Calibration</h3>
+
+          <!-- Square Parameters -->
+          <div data-shape="rectangle">
+            <div class="param-row orange-theme">
+              <label>Left</label>
+              <div class="input-wrapper">
+                <input type="number" step="any" name="rect_left" value="{{ form_values.rect_left }}" />
+                <span class="unit">pix</span>
+              </div>
+            </div>
+            <div class="param-row orange-theme">
+              <label>Right</label>
+              <div class="input-wrapper">
+                <input type="number" step="any" name="rect_right" value="{{ form_values.rect_right }}" />
+                <span class="unit">pix</span>
+              </div>
+            </div>
+            <div class="param-row orange-theme">
+              <label>Top</label>
+              <div class="input-wrapper">
+                <input type="number" step="any" name="rect_top" value="{{ form_values.rect_top }}" />
+                <span class="unit">pix</span>
+              </div>
+            </div>
+            <div class="param-row orange-theme">
+              <label>Bottom</label>
+              <div class="input-wrapper">
+                <input type="number" step="any" name="rect_bottom" value="{{ form_values.rect_bottom }}" />
+                <span class="unit">pix</span>
+              </div>
+            </div>
+            <div class="param-row orange-theme">
+              <label>Degree</label>
+              <div class="input-wrapper">
+                <input type="number" step="any" name="rotation_deg" value="{{ form_values.rotation_deg }}" />
+                <span class="unit">°</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Circle Parameters -->
+          <div data-shape="circle" class="hidden">
+            <div class="param-row orange-theme">
+              <label>Center X</label>
+              <div class="input-wrapper">
+                <input type="number" step="any" name="circle_center_x" value="{{ form_values.circle_center_x }}" />
+                <span class="unit">pix</span>
+              </div>
+            </div>
+            <div class="param-row orange-theme">
+              <label>Center Y</label>
+              <div class="input-wrapper">
+                <input type="number" step="any" name="circle_center_y" value="{{ form_values.circle_center_y }}" />
+                <span class="unit">pix</span>
+              </div>
+            </div>
+            <div class="param-row orange-theme">
+              <label>Diameter</label>
+              <div class="input-wrapper">
+                <input type="number" step="any" min="0.000001" name="circle_diameter"
+                  value="{{ form_values.circle_diameter }}" />
+                <span class="unit">pix</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <h3>Grid Divisions</h3>
+          <!-- Square Grid -->
+          <div data-shape="rectangle">
+            <div class="param-row blue-theme">
+              <label>X Divisions</label>
+              <input type="number" min="1" max="200" name="square_x_divisions"
+                value="{{ form_values.square_x_divisions }}" />
+            </div>
+            <div class="param-row blue-theme">
+              <label>Y Divisions</label>
+              <input type="number" min="1" max="200" name="square_y_divisions"
+                value="{{ form_values.square_y_divisions }}" />
+            </div>
+          </div>
+
+          <!-- Circle Grid -->
+          <div data-shape="circle" class="hidden">
+            <div class="param-row blue-theme">
+              <label>Radial Divisions</label>
+              <input type="number" min="1" max="200" name="circle_radial_divisions"
+                value="{{ form_values.circle_radial_divisions }}" />
+            </div>
+            <div class="param-row blue-theme">
+              <label>Angular Divisions</label>
+              <input type="number" min="1" max="200" name="circle_angular_divisions"
+                value="{{ form_values.circle_angular_divisions }}" />
+            </div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <h3>Analysis Duration</h3>
+          <p class="panel-note">Drag the bar, or type minute/second values for an exact window.</p>
+          <div class="duration-range">
+            <div class="duration-range-labels">
+              <span id="duration-start-readout">0:00</span>
+              <span id="duration-end-readout">5:00</span>
+            </div>
+            <div class="dual-range dual-range--horizontal">
+              <div class="dual-range-rail">
+                <div class="dual-range-fill" id="duration-range-fill"></div>
+              </div>
+              <input type="range" id="duration-start-range" min="0" max="9000" step="1" value="0" aria-label="Analysis start (seconds)" />
+              <input type="range" id="duration-end-range" min="0" max="9000" step="1" value="300" aria-label="Analysis end (seconds)" />
+            </div>
+          </div>
+          <div class="time-settings">
+            <div class="time-block">
+              <div class="time-label blue-theme">Start Time</div>
+              <div class="time-input input-group">
+                <input type="number" step="any" min="0" max="150" name="start_time_min" value="{{ form_values.start_time_min }}"
+                  required />
+                <span>min.</span>
+                <input type="number" step="any" min="0" name="start_time_sec" value="{{ form_values.start_time_sec }}"
+                  required />
+                <span>sec.</span>
+              </div>
+            </div>
+            <div class="time-block">
+              <div class="time-label blue-theme">End Time</div>
+              <div class="time-input input-group">
+                <input type="number" step="any" min="0" max="150" name="end_time_min" value="{{ form_values.end_time_min }}" />
+                <span>min.</span>
+                <input type="number" step="any" min="0" name="end_time_sec" value="{{ form_values.end_time_sec }}" />
+                <span>sec.</span>
+              </div>
+            </div>
+          </div>
+
+        </section>
+
+        <div class="submit-area">
+          <button type="submit" class="run-button" {% if result %}disabled{% endif %}>Run Analysis</button>
+        </div>
+      </div>
+    </div>
+  </form>
+
+  <!-- ANALYSIS RESULT SECTION -->
+  {% if result %}
+  <section class="output-list-section result-section" id="analysis-result">
+    <div class="section-header">
+      <h2>Analysis Result</h2>
+      <p>Latest Run Summary</p>
+    </div>
+    <div class="table-container">
+      {% if result.batchCount %}
+      <p>Batch completed: {{ result.batchCount }} individuals</p>
+      {% endif %}
+      <table>
+        <thead>
+          <tr>
+            <th>Metric</th>
+            <th>Value</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>{{ result.latency_label }}</td>
+            <td>{% if result.stats.firstTouchSeconds is not none %}{{ '%.2f'|format(result.stats.firstTouchSeconds) }}
+              {% else %}-{% endif %}</td>
+          </tr>
+          <tr>
+            <td>Second Validated Entry (s)</td>
+            <td>{% if result.stats.secondTouchSeconds is not none %}{{ '%.2f'|format(result.stats.secondTouchSeconds) }}
+              {% else %}-{% endif %}</td>
+          </tr>
+          <tr>
+            <td>Number of Entries</td>
+            <td>{{ result.stats.eventCount }}</td>
+          </tr>
+          <tr>
+            <td>Total Analysis (s)</td>
+            <td>{{ '%.2f'|format(result.stats.totalAnalysisSeconds) }} </td>
+          </tr>
+          <tr>
+            <td>Valid Duration (s)</td>
+            <td>{{ '%.2f'|format(result.stats.validDurationSeconds) }} </td>
+          </tr>
+          <tr>
+            <td>Entry Duration (s)</td>
+            <td>{{ '%.2f'|format(result.stats.zoneTimeSeconds) }} </td>
+          </tr>
+          <tr>
+            <td>Long-term Missing Data (frame)</td>
+            <td>{{ result.stats.longGapFrames }}</td>
+          </tr>
+          <tr>
+            <td>Long Gap in Time (frame)</td>
+            <td>{{ result.stats.longGapInTimeFrames }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="list-actions">
+      <a href="/" id="new-analysis-link" class="button-primary">New Analysis</a>
+    </div>
+  </section>
+  {% endif %}
+
+  <!-- OUTPUT LIST SECTION -->
+  <section class="output-list-section">
+    <div class="section-header">
+      <h2>Output List & History</h2>
+    </div>
+
+    <form id="output-list-form" method="post" action="/output-list">
+      <div class="list-actions">
+        <button type="button" id="select-all-history" class="secondary-button">Select All</button>
+        <button type="submit" class="secondary-button">Create Output_List.csv</button>
+        {% if output_list_result %}
+        <a href="{{ output_list_result.url }}" class="download-link">{{ output_list_result.file_name }}</a>
+        {% endif %}
+      </div>
+
+      <div class="table-container">
+        <table class="output-history-table">
+          <thead>
+            <tr>
+              <th><input type="checkbox" id="header-checkbox" disabled></th>
+              <th class="history-name-col">Name</th>
+              <th>{{ history_latency_label }}</th>
+              <th>Second Validated Entry (s)</th>
+              <th>Total Analysis (s)</th>
+              <th>Valid Duration (s)</th>
+              <th>Entry Duration (s)</th>
+              <th>Number of Entries</th>
+              <th>Long-term Missing Data (frame)</th>
+              <th>Long Gap in Time (frame)</th>
+              <th>Total Distance (mm)</th>
+              <th>Average Velocity(mm/s)</th>
+              <th>Freezing Seconds</th>
+              <th>Freezing Count</th>
+              <th>Freezing Mean Duration (s)</th>
+              <th>Active Phase Velocity</th>
+              <th>Tank Shape</th>
+              <th>Created</th>
+              <th>Links</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% if history %}
+            {% for item in history %}
+            <tr>
+              <td><input type="checkbox" name="selected_jobs" value="{{ item.job_id }}" class="history-checkbox" /></td>
+              <td class="history-name-col">{{ item.output_name }}</td>
+              <td>{% if item.firstTouchSec is defined and item.firstTouchSec is not none %}{{
+                '%.2f'|format(item.firstTouchSec) }}{% else %}-{% endif %}</td>
+              <td>{% if item.secondTouchSec is defined and item.secondTouchSec is not none %}{{
+                '%.2f'|format(item.secondTouchSec) }}{% else %}-{% endif %}</td>
+              <td>{{ item.totalAnalysisSec }}</td>
+              <td>{{ item.validDurationSec if item.validDurationSec is defined and item.validDurationSec is not none
+                else '' }}</td>
+              <td>{{ item.timeSec }}</td>
+              <td>{{ item.eventCount }}</td>
+              <td>{{ item.longGapFrames }}</td>
+              <td>{{ item.longGapInTimeFrames }}</td>
+              <td>{% if item.totalDistance is defined and item.totalDistance is not none %}{{
+                '%.2f'|format(item.totalDistance) }}{% else %}-{% endif %}</td>
+              <td>{% if item.averageVelocity is defined and item.averageVelocity is not none %}{{
+                '%.2f'|format(item.averageVelocity) }}{% else %}-{% endif %}</td>
+              <td>{% if item.freezingSeconds is defined and item.freezingSeconds is not none %}{{
+                '%.2f'|format(item.freezingSeconds) }}{% else %}-{% endif %}</td>
+              <td>{% if item.freezingCount is defined and item.freezingCount is not none %}{{
+                item.freezingCount }}{% else %}-{% endif %}</td>
+              <td>{% if item.freezingMeanDuration is defined and item.freezingMeanDuration is not none %}{{
+                '%.2f'|format(item.freezingMeanDuration) }}{% else %}-{% endif %}</td>
+              <td>{% if item.activePhaseVelocity is defined and item.activePhaseVelocity is not none %}{{
+                '%.2f'|format(item.activePhaseVelocity) }}{% else %}-{% endif %}</td>
+              <td>{{ item.tankShape }}</td>
+              <td>{{ item.created_at }}</td>
+              <td class="history-links-col">
+                <div class="history-links">
+                  <a href="/download/{{ item.job_id }}/ag" class="icon-link" title="Download AG Features">⬇️</a>
+                  <button type="button" class="history-view" data-viz-url="/viz/{{ item.job_id }}" data-output-name="{{ item.output_name }}" title="Show heatmap and trajectory">View</button>
+                </div>
+              </td>
+            </tr>
+            {% endfor %}
+            {% else %}
+            <tr>
+              <td colspan="19">No history available.</td>
+            </tr>
+            {% endif %}
+          </tbody>
+        </table>
+      </div>
+    </form>
+  </section>
+
+  {% if result %}
+  <section id="result-details" class="output-list-section result-details-section">
+    <div class="section-header">
+      <h2>Analysis Details: {{ result.output_name }}</h2>
+      <!--<p>Job ID: {{ result.job_id }}</p>-->
+    </div>
+
+    <div class="table-container">
+      <table>
+        <thead>
+          <tr>
+            <th>Metric</th>
+            <th>Value</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>{{ result.latency_label }}</td>
+            <td>{% if result.stats.firstTouchSeconds is not none %}{{ '%.2f'|format(result.stats.firstTouchSeconds) }}
+              {% else %}-{% endif %}</td>
+          </tr>
+          <tr>
+            <td>Second Validated Entry (s)</td>
+            <td>{% if result.stats.secondTouchSeconds is not none %}{{ '%.2f'|format(result.stats.secondTouchSeconds) }}
+              {% else %}-{% endif %}</td>
+          </tr>
+          <tr>
+            <td>Number of Entries</td>
+            <td>{{ result.stats.eventCount }}</td>
+          </tr>
+          <tr>
+            <td>Total Analysis (s)</td>
+            <td>{{ '%.2f'|format(result.stats.totalAnalysisSeconds) }}</td>
+          </tr>
+          <tr>
+            <td>Valid Duration (s)</td>
+            <td>{{ '%.2f'|format(result.stats.validDurationSeconds) }}</td>
+          </tr>
+          <tr>
+            <td>Entry Duration (s)</td>
+            <td>{{ '%.2f'|format(result.stats.zoneTimeSeconds) }} </td>
+          </tr>
+          <tr>
+            <td>Long-term Missing Data (frame)</td>
+            <td>{{ result.stats.longGapFrames }}</td>
+          </tr>
+          <tr>
+            <td>Long Gap in Time (frame)</td>
+            <td>{{ result.stats.longGapInTimeFrames }}</td>
+          </tr>
+          <tr>
+            <td>Total Distance (mm)</td>
+            <td>{{ '%.2f'|format(result.stats.totalDistance) }}</td>
+          </tr>
+          <tr>
+            <td>Average Velocity(mm/s)</td>
+            <td>{{ '%.2f'|format(result.stats.averageVelocity) }}</td>
+          </tr>
+          <tr>
+            <td>Freezing Seconds</td>
+            <td>{% if result.stats.freezingSeconds is not none %}{{ '%.2f'|format(result.stats.freezingSeconds) }}{% else %}-{% endif %}</td>
+          </tr>
+          <tr>
+            <td>Freezing Count</td>
+            <td>{% if result.stats.freezingCount is not none %}{{ result.stats.freezingCount }}{% else %}-{% endif %}</td>
+          </tr>
+          <tr>
+            <td>Freezing Mean Duration (s)</td>
+            <td>{% if result.stats.freezingMeanDuration is not none %}{{ '%.2f'|format(result.stats.freezingMeanDuration) }}{% else %}-{% endif %}</td>
+          </tr>
+          <tr>
+            <td>Active Phase Velocity</td>
+            <td>{% if result.stats.activePhaseVelocity is not none %}{{ '%.2f'|format(result.stats.activePhaseVelocity) }}{% else %}-{% endif %}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="table-container">
+      <table>
+        <thead>
+          <tr>
+            <th>File</th>
+            <th>Download</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>{{ result.output_name }}.csv</td>
+            <td><a href="{{ result.downloads.ag }}" class="download-link">Download</a></td>
+          </tr>
+          <tr>
+            <td>{{ result.output_name }}_events.csv</td>
+            <td><a href="{{ result.downloads.events }}" class="download-link">Download</a></td>
+          </tr>
+          <tr>
+            <td>{{ result.output_name }}_heatmap.csv</td>
+            <td><a href="{{ result.downloads.heatmap }}" class="download-link">Download</a></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+  {% endif %}
+
+  <section class="output-list-section viz-section" id="viz-root"{% if result %} data-viz-url="{{ result.viz_url }}" data-output-name="{{ result.output_name }}"{% endif %}>
+    <p id="viz-subject" class="panel-note">{% if result %}Showing: {{ result.output_name }}{% else %}Choose View in the history table to show a saved heatmap and trajectory.{% endif %}</p>
+    <div class="section-header">
+      <h2>Heatmap Visualization</h2>
+      <p>Per individual. Relative scale uses max cell = 1. Counts are in frames. Time range is independent from the trajectory.</p>
+    </div>
+    <div class="viz-toolbar">
+      <label><input type="checkbox" id="heatmap-relative" checked /> Relative</label>
+      <button type="button" class="secondary-button" id="heatmap-png">Save PNG</button>
+    </div>
+    <div class="viz-time-range" aria-label="Heatmap time range">
+      <label class="viz-range-label">From
+        <input type="number" id="heatmap-start-sec" min="0" step="0.01" class="short-input" /> s
+      </label>
+      <div class="dual-range dual-range--horizontal">
+        <div class="dual-range-rail">
+          <div class="dual-range-fill" id="heatmap-range-fill"></div>
+        </div>
+        <input type="range" id="heatmap-start-range" min="0" max="1" step="0.01" value="0" aria-label="Heatmap start (seconds)" />
+        <input type="range" id="heatmap-end-range" min="0" max="1" step="0.01" value="1" aria-label="Heatmap end (seconds)" />
+      </div>
+      <label class="viz-range-label">To
+        <input type="number" id="heatmap-end-sec" min="0" step="0.01" class="short-input" /> s
+      </label>
+    </div>
+    <div class="viz-stage">
+      <div class="viz-canvas-row">
+        <canvas id="heatmap-canvas" width="480" height="480"></canvas>
+        <canvas id="heatmap-colorbar" width="56" height="480"></canvas>
+      </div>
+    </div>
+    <p id="heatmap-legend" class="panel-note"></p>
+
+    <div class="section-header">
+      <h2>Trajectory Visualization</h2>
+      <p>Revised X/Y. Time range is independent from the heatmap.</p>
+    </div>
+    <div class="viz-toolbar">
+      <label><input type="checkbox" id="traj-events" checked /> Event Marks</label>
+      <label><input type="checkbox" id="traj-smoothed" checked /> Smoothed Path</label>
+      <label>Thin every <input type="number" id="traj-stride" min="1" value="1" class="short-input" /> frames</label>
+      <button type="button" class="secondary-button" id="traj-zoom-in">Zoom +</button>
+      <button type="button" class="secondary-button" id="traj-zoom-out">Zoom -</button>
+      <button type="button" class="secondary-button" id="traj-reset">Reset</button>
+      <button type="button" class="secondary-button" id="traj-png">Save PNG</button>
+    </div>
+    <div class="viz-time-range" aria-label="Trajectory time range">
+      <label class="viz-range-label">From
+        <input type="number" id="traj-start-sec" min="0" step="0.01" class="short-input" /> s
+      </label>
+      <div class="dual-range dual-range--horizontal">
+        <div class="dual-range-rail">
+          <div class="dual-range-fill" id="traj-range-fill"></div>
+        </div>
+        <input type="range" id="traj-start-range" min="0" max="1" step="0.01" value="0" aria-label="Trajectory start (seconds)" />
+        <input type="range" id="traj-end-range" min="0" max="1" step="0.01" value="1" aria-label="Trajectory end (seconds)" />
+      </div>
+      <label class="viz-range-label">To
+        <input type="number" id="traj-end-sec" min="0" step="0.01" class="short-input" /> s
+      </label>
+    </div>
+    <div class="viz-stage">
+      <canvas id="trajectory-canvas" width="480" height="480"></canvas>
+      <ul class="traj-legend">
+        <li><span class="traj-swatch traj-swatch--triangle" style="background:#16a34a"></span> Start of displayed range</li>
+        <li><span class="traj-swatch traj-swatch--triangle" style="background:#dc2626"></span> End of displayed range</li>
+        <li><span class="traj-swatch" style="background:#f59e0b"></span> Enter event zone (<code>+1</code>)</li>
+        <li><span class="traj-swatch" style="background:#7c3aed"></span> Leave event zone (<code>-1</code>)</li>
+        <li><span class="traj-swatch traj-swatch--line"></span> Event judgment line</li>
+      </ul>
+    </div>
+  </section>
+
+  {% include "partials/credits.html" %}
+
+  <script>window.APP_PRESETS = {{ presets | safe }}; window.APP_PAGE_TITLES = {{ page_titles | safe }}; window.APP_DEMO_DATA = {{ demo_data | safe }};</script>
+  <script src="/static/app.js"></script>
+  <script src="/static/viz.js"></script>
+</body>
+
+</html>

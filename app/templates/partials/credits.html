@@ -1,0 +1,102 @@
+<footer class="site-footer">
+  <p class="site-footer-title">{{ site.app_name }} — {{ site.tagline }}</p>
+  <p class="site-footer-credit">
+    Developed by {{ site.developer }} (Programmer: {{ site.programmer }})<br />
+    for the {{ site.attribution }}.<br />
+    Hosted and operated by {{ site.host }}.
+  </p>
+  <p class="site-footer-legal">© {{ site.copyright_year }} {{ site.copyright_holder }}</p>
+  <p class="site-footer-legal">
+    Source code: <a href="{{ site.code_license_url }}" target="_blank" rel="noopener">{{ site.code_license_name }}</a>
+    <span class="site-footer-sep">|</span>
+    Documentation: <a href="{{ site.docs_license_url }}" target="_blank" rel="noopener">{{ site.docs_license_name }}</a>
+  </p>
+  <nav class="site-footer-nav" aria-label="Site">
+    <button type="button" class="footer-link" data-about-open>About</button>
+    <span class="site-footer-sep">|</span>
+    <button type="button" class="footer-link" data-about-open="cite">How to Cite</button>
+    <span class="site-footer-sep">|</span>
+    <button type="button" class="footer-link" data-about-open="contact">Contact</button>
+    <span class="site-footer-sep">|</span>
+    <a class="footer-link" href="{{ site.manual_ja_url }}" target="_blank" rel="noopener">User Manual (日本語)</a>
+    <span class="site-footer-sep">|</span>
+    <a class="footer-link" href="{{ site.manual_en_url }}" target="_blank" rel="noopener">User Manual (English)</a>
+  </nav>
+</footer>
+
+<dialog id="about-dialog" class="about-dialog" aria-labelledby="about-dialog-title">
+  <div class="about-dialog-header">
+    <h2 id="about-dialog-title">About this application</h2>
+    <button type="button" class="about-dialog-close" data-about-close aria-label="Close">×</button>
+  </div>
+  <div class="about-dialog-body">
+    <p>
+      {{ site.app_name }} is a web application that computes behavioral endpoints from swimming
+      trajectory data of small laboratory fish such as zebrafish. Users upload coordinate data (CSV)
+      exported from any tracking software and obtain the standard endpoints of the Novel Tank Diving
+      Test (NTT) and the Open Field Test (OFT) in a single run — total distance travelled, average
+      swimming velocity, time spent in and entries into each zone, latency to first entry, freezing
+      time, and occupancy heat maps. Both rectangular and circular arenas are supported, and every
+      analysis parameter is exposed and editable in the browser.
+    </p>
+    <p>
+      The application is designed so that analysis conditions are stated explicitly and recorded with
+      each run, supporting harmonisation of analysis settings across laboratories and reproducibility
+      of published results. No software installation is required, and uploaded data are used solely
+      for the requested analysis.
+    </p>
+
+    <h3 id="about-development">Development</h3>
+    <p>
+      {{ site.app_name }} was designed and implemented by {{ site.developer }} (Programmer:
+      {{ site.programmer }}), under the direction and scientific supervision of the
+      {{ site.attribution }}. The behavioral analysis algorithms were specified and validated jointly
+      by the Center and the development team. The service is hosted and operated by {{ site.host }}.
+    </p>
+
+    <h3 id="about-cite">How to cite</h3>
+    <p>If you use {{ site.app_name }} in your research, please cite:</p>
+    <blockquote class="about-citation">{{ site.citation }}</blockquote>
+    <p>
+      Please also state the application version ({{ site.version }}) in your Methods section, as
+      analysis defaults may change between versions.
+    </p>
+
+    <h3 id="about-license">License</h3>
+    <p>
+      Copyright © {{ site.copyright_year }} {{ site.copyright_holder }}.
+    </p>
+    <p>
+      <strong>Source code</strong> — The {{ site.app_name }} source code is released under the
+      {{ site.code_license_name }}. You are free to use, copy, modify and distribute it for any
+      purpose, including commercially, provided that the copyright notice and the license text are
+      kept.
+      <a href="{{ site.code_license_url }}" target="_blank" rel="noopener">{{ site.code_license_url }}</a>
+    </p>
+    <p>
+      <strong>Documentation</strong> — The user manual is released under the Creative Commons
+      Attribution 4.0 International License ({{ site.docs_license_name }}). You are free to share and
+      adapt it for any purpose, provided that appropriate credit is given.
+      <a href="{{ site.docs_license_url }}" target="_blank" rel="noopener">{{ site.docs_license_url }}</a>
+    </p>
+    <p>
+      When {{ site.app_name }} is used in published research, citation of the accompanying
+      publication is requested.
+    </p>
+
+    <h3 id="about-terms">Terms of use and disclaimer</h3>
+    <p>
+      {{ site.app_name }} is provided for academic research purposes. It is not intended for
+      diagnostic, therapeutic, or other clinical use, nor for submission to regulatory authorities.
+      Users are responsible for verifying the validity of the results obtained.
+    </p>
+
+    <h3 id="about-contact">Contact</h3>
+    <p>
+      {{ site.attribution }}<br />
+      <a href="mailto:{{ site.contact_email }}">{{ site.contact_email }}</a>
+    </p>
+    <p class="about-meta">Version {{ site.version }} · Last updated {{ site.last_updated }}</p>
+  </div>
+</dialog>
+<script src="/static/credits.js"></script>

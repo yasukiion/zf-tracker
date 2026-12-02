@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Terms of use — {{ site.app_name }}</title>
+    <link rel="stylesheet" href="/static/styles.css" />
+  </head>
+  <body>
+    <main class="terms-page">
+      <a class="back-link" href="/">← Back to the app</a>
+      <h1>Terms of use and disclaimer</h1>
+      <p>
+        {{ site.app_name }} is provided for academic research purposes. It is not intended for
+        diagnostic, therapeutic, or other clinical use, nor for submission to regulatory authorities.
+        Users are responsible for verifying the validity of the results obtained.
+      </p>
+    </main>
+    {% include "partials/credits.html" %}
+  </body>
+</html>

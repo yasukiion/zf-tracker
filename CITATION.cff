@@ -1,0 +1,27 @@
+cff-version: 1.2.0
+message: "If you use ZF-Tracker in your research, please cite it as below."
+title: "ZF-Tracker: Behavioral Analysis Platform for Small Laboratory Fish"
+type: software
+authors:
+  - given-names: Koki
+    family-names: Tokumoto
+  - given-names: Takuro
+    family-names: Shinkai
+  - given-names: Ion
+    family-names: Yasuki
+  - given-names: Kenya
+    family-names: Yui
+  - given-names: Daiki
+    family-names: Ishii
+  - given-names: Yasuhito
+    family-names: Shimada
+version: "1.0.0"
+license: MIT
+repository-code: "https://github.com/yasukiion/zf-tracker"
+url: "https://bio-fish-models.com"
+keywords:
+  - zebrafish
+  - behavior
+  - novel tank diving test
+  - open field test
+  - trajectory analysis

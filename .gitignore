@@ -1,0 +1,18 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+
+# Uploads and analysis results written at runtime
+tmp/
+
+# Local environment
+.env
+.env.*
+
+# OS files
+.DS_Store
+._*
